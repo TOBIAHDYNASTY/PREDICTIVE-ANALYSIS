@@ -1,0 +1,149 @@
+---
+---
+title: "classification of Breast cancer using KNN"
+author: "TOBIAH KENNEDY"
+date: "2026-01-23"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+#import the data set
+```{r}
+bc<-read.csv("wisc_bc_data.csv",stringsAsFactors = F)
+head(bc,6)
+View(bc)
+```
+
+#checking the structure of the data frame
+```{r}
+str(bc)
+#checking the unique labels of diagnosis
+unique(bc$diagnosis)
+
+#get the table of diagnosis
+table(bc$diagnosis)
+
+#drop unique id or the id feature
+bc<-bc[-1]
+
+
+```
+
+#recode diagnosis as a factor
+```{r}
+bc$diagnosis<-factor(bc$diagnosis,levels = c("B","M"),labels = c("Benign","Malignant"))
+
+#to get the frequency or proportions of the diagnosis labels
+round(prop.table(table(bc$diagnosis))*100, digits = 1)
+
+```
+
+#summarizing  numeric variables
+```{r}
+summary(bc[-1])
+```
+#create a normalization function
+```{r}
+normalize<-function(x){
+  return((x-min(x))/(max(x)-min(x)))
+}
+#test the function 
+normalize(c(1,2,3,4,5))
+normalize(c(10,20,30,40,50))
+```
+
+#normalize the data
+```{r}
+bc_n<-as.data.frame(lapply(bc[2:31],normalize))
+summary(bc_n$area_mean)
+```
+
+#create training and test data 
+```{r}
+bc_train<-bc_n[1:427,]
+bc_test<-bc_n[428:569,]
+
+#create labels for training and test data
+bc_train_labels<-bc[1:427,1]
+bc_test_labels<-bc[428:569,1]
+
+```
+
+
+```{r}
+#install.packages("class")
+library(class)
+```
+
+```{r}
+bc_test_pred<-knn(train = bc_train, test = 
+                    bc_test,
+                  cl=bc_train_labels, k=20)
+summary(bc_test_pred)
+```
+#evaluation modelperformance
+```{r}
+#use the gmodels library
+#install.packages("gmodels")
+library(gmodels)
+CrossTable(x=bc_test_labels,y=bc_test_pred,
+           prop.chisq = F)
+```
+
+#improve model performance
+```{r}
+#using the scale function of zscore
+bc_z<-as.data.frame(scale(bc[-1]))
+
+#confirm scaling on a feature
+summary(bc_z$area_mean)
+```
+#create training data set and test data set
+```{r}
+bc_train<-bc_z[1:427,]
+bc_test<-bc_z[428:569,]
+```
+
+#reclassify the test cases
+```{r}
+bc_test_pred<-knn(train = bc_train,test = 
+                    bc_test, cl=bc_train_labels,k=20)
+CrossTable(x=bc_test_labels,y=bc_test_pred,
+           prop.chisq = F)
+```
+#test for k=1,5,11,15,
+#testing for K=1
+```{r}
+bc_test_pred<-knn(train = bc_train,test = 
+                    bc_test, cl=bc_train_labels,k=1)
+CrossTable(x=bc_test_labels,y=bc_test_pred,
+           prop.chisq = F)
+```
+#tesing for K=5
+```{r}
+bc_test_pred<-knn(train = bc_train,test = 
+                    bc_test, cl=bc_train_labels,k=5)
+CrossTable(x=bc_test_labels,y=bc_test_pred,
+           prop.chisq = F)
+```
+#testing for K=11
+```{r}
+bc_test_pred<-knn(train = bc_train,test = 
+                    bc_test, cl=bc_train_labels,k=11)
+CrossTable(x=bc_test_labels,y=bc_test_pred,
+           prop.chisq = F)
+```
+#testing for K=15
+```{r}
+bc_test_pred<-knn(train = bc_train,test = 
+                    bc_test, cl=bc_train_labels,k=15)
+CrossTable(x=bc_test_labels,y=bc_test_pred,
+           prop.chisq = F)
+```
+#REPORT K-Value Test Results
+Testing with K values of 1, 5, 11, 15, and 20 showed K=5 performed best,by classifying just 2 malignant cases when testing benign samples. This suggests K=5 offers a relatively low error rate
+
